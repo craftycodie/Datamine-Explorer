@@ -12,7 +12,7 @@
     "tauri": "tauri"
   },
   "dependencies": {
-    "@blamnetwork/datamine": "^1.0.0-alpha.1",
+    "@blamnetwork/datamine": "^1.1.1",
     "@tanstack/react-virtual": "^3.13.0",
     "@tauri-apps/api": "^2.12.3",
     "@tauri-apps/plugin-clipboard-manager": "^2.5.0",
