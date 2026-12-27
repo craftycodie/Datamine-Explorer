@@ -21,7 +21,7 @@ function sourceOf(text: string): { size: number; source: ByteSource } {
   return { size: bytes.length, source: { read: async (offset, length) => bytes.subarray(offset, offset + length) } };
 }
 
-async function indexed(text: string, format: "halo_style_log" | "destiny_style_log") {
+async function indexed(text: string, format: "halo3_style_log" | "destiny_style_log") {
   const { size, source } = sourceOf(text);
   const index = new EntryIndex();
   const indexer = new TextIndexer(index, format);
@@ -52,9 +52,9 @@ describe("an event log read by line", () => {
     expect(rows[4].gameTime).toBe(25);
   });
 
-  it("reads Halo style lines the same way", async () => {
+  it("reads Halo 3 style lines the same way", async () => {
     const text = build_banner("run one") + line("1.1", 7, "ai: first") + line("1.1", 8, "ai: second", 4) + line("1.1", 9, "ai: third");
-    const { index, store } = await indexed(text, "halo_style_log");
+    const { index, store } = await indexed(text, "halo3_style_log");
     expect(index.total).toBe(4);
     const rows = await store.entries([2, 3], true);
     expect(rows.map((row) => row.message)).toEqual(["second", "third"]);

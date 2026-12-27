@@ -22,7 +22,6 @@ export interface ChangeEvent {
   kind: string;
 }
 
-// Severity names by level number.
 export const LEVEL_NAMES = ["verbose", "status", "message", "warning", "error", "critical"] as const;
 // An entry without a level (a plain line, a console's debug output) counts as verbose.
 export const LEVEL_UNLEVELED = 0;

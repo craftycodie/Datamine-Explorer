@@ -63,7 +63,6 @@ function line(layout: t_data_mine_header_layout, index: number, text: string, le
   return format_event_for_log({ category_path: "ai", context: "", date: DATE, event_index: index, game_time: 25, level, text, thread_id: 9 }, layout);
 }
 
-// An engine over a log in memory.
 async function engineOver(text: string) {
   const bytes = new TextEncoder().encode(text);
   const host: Host = {

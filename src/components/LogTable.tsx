@@ -7,6 +7,7 @@ import { rangesHas, type SelectModifiers, type Selection } from "../lib/selectio
 import { LEVEL_NAMES, type LogEntry } from "../lib/types";
 import type { DividerResult } from "../worker/protocol";
 import { ContextMenu } from "./ContextMenu";
+import { CopyIcon, CopyTextIcon, SelectAllIcon } from "./Icons";
 import { Highlight } from "./Highlight";
 import { MessageScrollbar } from "./MessageScrollbar";
 import { useT } from "../localization";
@@ -680,9 +681,9 @@ export function LogTable({
       {menu && (
         <ContextMenu
           items={[
-            { hint: "Ctrl+C", id: "copy", label: t("table_copy"), run: () => onCopy("raw") },
-            { id: "message", label: t("table_copy_message"), run: () => onCopy("message") },
-            { hint: "Ctrl+A", id: "all", label: t("table_select_all"), run: onSelectAll },
+            { hint: "Ctrl+C", icon: <CopyIcon />, id: "copy", label: t("table_copy"), run: () => onCopy("raw") },
+            { icon: <CopyTextIcon />, id: "message", label: t("table_copy_message"), run: () => onCopy("message") },
+            { hint: "Ctrl+A", icon: <SelectAllIcon />, id: "all", label: t("table_select_all"), run: onSelectAll },
           ]}
           onClose={closeMenu}
           x={menu.x}

@@ -693,6 +693,7 @@ dependencies = [
 name = "datamine-explorer"
 version = "0.1.0"
 dependencies = [
+ "arboard",
  "notify",
  "serde",
  "serde_json",

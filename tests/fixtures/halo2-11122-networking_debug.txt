@@ -1,0 +1,16 @@
+
+
+============================================================================================
+12.27.26 20:32:57.379  sapien  profile pc 11122.07.08.24.1808.main  Aug 24 2007 18:10:29
+============================================================================================
+
+
+12.27.26 20:32:57.379  NET message                                  f0000000 lifecycle: STARTUP
+12.27.26 20:32:57.431  NET verbose                                  f0000002 transport: synthetic verbose
+12.27.26 20:32:57.473  NET status                                   f0000004 replication:entity:[7] synthetic status 0x00001234
+12.27.26 20:32:57.519  NET message 00:00:01.000                     f0000006 logic:join: exit join state to 'synthetic'
+12.27.26 20:32:57.566  NET WARNING 00:00:01.035 01:02:05.042g000000 f0000008 online:session: synthetic warning
+12.27.26 20:32:57.611  NET -ERROR- 00:00:01.070 01:02:05.077g000001 f0000010 simulation:global: map load 'scenarios\multi\lockout\lockout' failed
+12.27.26 20:32:57.659  NET -FATAL- 00:00:01.105 01:02:05.112g000002 f0000012 simulation: synthetic critical
+with a second line
+12.27.26 20:32:57.706  NET message 00:00:01.140 01:02:05.147        f0000014 lifecycle: SHUTDOWN

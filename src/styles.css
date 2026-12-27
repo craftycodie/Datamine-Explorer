@@ -1550,7 +1550,7 @@ mark {
 .pane-body {
   flex: 1;
   min-height: 0;
-  overflow: auto;
+  overflow: hidden auto;
 }
 
 .detail {
@@ -1576,10 +1576,10 @@ mark {
   margin: 0 0 8px;
   padding: 6px 8px;
   max-height: 240px;
-  overflow: auto;
+  overflow: hidden auto;
   font-family: var(--mono);
   white-space: pre-wrap;
-  word-break: break-word;
+  overflow-wrap: anywhere;
   background: var(--bg);
   border: 1px solid var(--border);
   user-select: text;
@@ -1600,7 +1600,7 @@ mark {
 
 .fields {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  grid-template-columns: max-content minmax(0, 1fr);
   gap: 2px 12px;
   margin: 0;
 }
@@ -1616,15 +1616,26 @@ mark {
   user-select: text;
 }
 
-/* raw text keeps its lines; a long one scrolls inside its box */
-.detail-block.raw {
-  white-space: pre;
-  word-break: normal;
-}
-
 .params-scroll {
   max-height: 240px;
-  overflow: auto;
+  overflow: hidden auto;
+}
+
+/* fixed columns: a long value must not squeeze the names away */
+.params-scroll .params {
+  table-layout: fixed;
+}
+
+.params-scroll th:nth-child(1) {
+  width: 45%;
+}
+
+.params-scroll th:nth-child(2) {
+  width: 7ch;
+}
+
+.params td:first-child {
+  overflow-wrap: anywhere;
 }
 
 .params th {
@@ -1664,7 +1675,7 @@ mark {
 
 .context {
   max-height: 260px;
-  overflow: auto;
+  overflow: hidden auto;
   font-family: var(--mono);
   font-size: 11px;
 }
@@ -1728,7 +1739,7 @@ mark {
 
 .level-counts {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px 12px;
   margin-top: 6px;
 }
@@ -1800,7 +1811,7 @@ body {
 
 .session-list {
   max-height: 220px;
-  overflow: auto;
+  overflow: hidden auto;
   border: 1px solid var(--border);
 }
 
@@ -1810,6 +1821,11 @@ body {
   padding: 1px 6px;
   cursor: pointer;
   white-space: nowrap;
+}
+
+.session-item .dim {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .session-item:hover {
@@ -1947,7 +1963,6 @@ button.statusbar-build:focus-visible {
   background: var(--select);
 }
 
-/* the About dialog */
 .dialog.about {
   width: 380px;
   gap: 14px;
@@ -2034,7 +2049,6 @@ button.link {
   justify-content: space-between;
 }
 
-/* the update prompt */
 .dialog.update {
   width: 520px;
 }

@@ -76,3 +76,64 @@ export function MinusIcon() {
     </svg>
   );
 }
+
+function MenuIcon({ children }: { children: React.ReactNode }) {
+  return (
+    <svg aria-hidden="true" className="menu-icon" height="14" viewBox="0 0 16 16" width="14">
+      {children}
+    </svg>
+  );
+}
+
+// two sheets, one behind the other
+export function CopyIcon() {
+  return (
+    <MenuIcon>
+      <rect height="9" rx="1" width="7.5" x="6" y="5.5" {...LINE} />
+      <path d="M3.5 10.5h-1v-8h7.5v1" {...LINE} />
+    </MenuIcon>
+  );
+}
+
+// a sheet with lines of text
+export function CopyTextIcon() {
+  return (
+    <MenuIcon>
+      <rect height="12" rx="1" width="10" x="3" y="2" {...LINE} />
+      <path d="M5.5 5.5h5 M5.5 8h5 M5.5 10.5h3" {...LINE} />
+    </MenuIcon>
+  );
+}
+
+// two links of a chain: where a thing is, not the thing
+export function PathIcon() {
+  return (
+    <MenuIcon>
+      <g transform="rotate(-45 8 8)">
+        <rect height="4.4" rx="2.2" width="6.6" x="1.2" y="5.8" {...LINE} />
+        <rect height="4.4" rx="2.2" width="6.6" x="8.2" y="5.8" {...LINE} />
+        <path d="M5.6 8h4.8" {...LINE} />
+      </g>
+    </MenuIcon>
+  );
+}
+
+// a folder with an arrow leaving it
+export function RevealIcon() {
+  return (
+    <MenuIcon>
+      <path d="M8 13h-6.5v-9.5h4l1.5 1.5h6.5v3" {...LINE} />
+      <path d="M10 13.5l4.5-4.5 M11.3 9h3.2v3.2" {...LINE} />
+    </MenuIcon>
+  );
+}
+
+// a dashed frame around everything
+export function SelectAllIcon() {
+  return (
+    <MenuIcon>
+      <rect height="11" rx="1" strokeDasharray="2.2 1.8" width="11" x="2.5" y="2.5" {...LINE} />
+      <rect fill="currentColor" height="4" stroke="none" width="4" x="6" y="6" />
+    </MenuIcon>
+  );
+}

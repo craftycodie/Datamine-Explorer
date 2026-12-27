@@ -18,6 +18,7 @@ export function Sized({
   fitMaximum = "60%",
   hidden = false,
   initial,
+  minimum = 60,
   side,
   storageKey,
 }: {
@@ -27,12 +28,17 @@ export function Sized({
   // a hidden pane stays mounted and keeps its size for when it comes back
   hidden?: boolean;
   initial: number | "fit";
+  // it cannot be dragged smaller than this
+  minimum?: number;
   // which edge the pane sits on; the handle is on the other one
   side: "end" | "start";
   storageKey: string;
 }) {
   const fits = initial === "fit";
-  const [size, setSize] = useState<number | undefined>(() => stored(storageKey) ?? (fits ? undefined : (initial as number)));
+  const [size, setSize] = useState<number | undefined>(() => {
+    const kept = stored(storageKey) ?? (fits ? undefined : (initial as number));
+    return kept === undefined ? undefined : Math.max(minimum, kept);
+  });
   const pane = useRef<HTMLDivElement>(null);
   const drag = useRef<{ from: number; size: number } | undefined>(undefined);
   const onDown = (e: React.MouseEvent) => {
@@ -45,7 +51,7 @@ export function Sized({
       }
       const delta = (axis === "x" ? m.clientX : m.clientY) - drag.current.from;
       const next = drag.current.size + (side === "end" ? delta : -delta);
-      setSize(Math.max(fits ? 60 : 120, Math.min(next, (axis === "x" ? window.innerWidth : window.innerHeight) - 160)));
+      setSize(Math.max(minimum, Math.min(next, (axis === "x" ? window.innerWidth : window.innerHeight) - 160)));
     };
     const up = () => {
       drag.current = undefined;

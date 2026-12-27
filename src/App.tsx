@@ -4,7 +4,7 @@ import { CategoryFilter } from "./components/CategoryFilter";
 import { ConnectDialog } from "./components/ConnectDialog";
 import { DetailPane } from "./components/DetailPane";
 import { FileMenu, KindIcon } from "./components/FileMenu";
-import { FileTree } from "./components/FileTree";
+import { FileTree, type TreeActions } from "./components/FileTree";
 import { FilterBar } from "./components/FilterBar";
 import { DetailIcon, SessionIcon } from "./components/Icons";
 import { LiveBadge } from "./components/LiveBadge";
@@ -818,6 +818,24 @@ export function App() {
     },
     [client]
   );
+  // What the right-click menu of the file tree does; only the desktop app has one.
+  const treeActions = useMemo<TreeActions | undefined>(() => {
+    if (backend.kind !== "tauri") {
+      return;
+    }
+    const failed = (key: "notice_copy_failed" | "notice_reveal_failed") => (error: unknown) => setNotice(translate(key, { error: error instanceof Error ? error.message : String(error) }));
+    return {
+      copyFile: (path, isDir) => {
+        void backend.fileCopy?.(path).then(() => setCopied(translate(isDir ? "copied_folder" : "copied_file")), failed("notice_copy_failed"));
+      },
+      copyPath: (path) => {
+        void clipboardWrite(path).then(() => setCopied(translate("copied_path")), failed("notice_copy_failed"));
+      },
+      reveal: (path) => {
+        void backend.fileReveal?.(path).catch(failed("notice_reveal_failed"));
+      },
+    };
+  }, []);
   const copyRef = useRef(copySelection);
   copyRef.current = copySelection;
   const selectAllRef = useRef(selectAll);
@@ -975,6 +993,7 @@ export function App() {
     <>
       <Sized axis="y" initial="fit" side="end" storageKey="dmv.filesHeight">
         <FileTree
+          actions={treeActions}
           onSelect={(path) => {
             setLive(undefined);
             setSelectedPath(path);
@@ -1105,7 +1124,7 @@ export function App() {
         rightShown={!rightHidden}
       />
       <div className="main-row">
-        <Sized axis="x" hidden={leftHidden} initial={320} side="end" storageKey="dmv.left">
+        <Sized axis="x" hidden={leftHidden} initial={320} minimum={260} side="end" storageKey="dmv.left">
           <div className="left-col">
             {categories}
           </div>
@@ -1129,7 +1148,7 @@ export function App() {
           />
           {center}
         </div>
-        <Sized axis="x" hidden={rightHidden} initial={400} side="start" storageKey="dmv.right">
+        <Sized axis="x" hidden={rightHidden} initial={400} minimum={300} side="start" storageKey="dmv.right">
           <div className="right-col">
             <div className="tabbar">
               <button className={rightTab === "detail" ? "tab active" : "tab"} onClick={() => setRightTab("detail")} type="button">

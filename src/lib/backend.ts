@@ -38,8 +38,11 @@ export interface Backend {
   // Whether a path can be opened by name: always on the desktop, in a browser only through the dev
   // server. A static build (GitHub Pages) has no /api, so it opens things by picking them.
   pathsSupported: boolean;
-  // What a typed path is.
   pathKind(path: string): Promise<"file" | "folder" | "missing">;
+  // Desktop app only: shows a file or folder of what is open in the system's file manager.
+  fileReveal?(path: string): Promise<void>;
+  // Desktop app only: puts a file or folder on the clipboard as the file manager's own Copy does.
+  fileCopy?(path: string): Promise<void>;
   readRange(path: string, offset: number, length: number): Promise<Uint8Array>;
   stat(path: string): Promise<FileStat>;
   // Watches a folder, or the one file `root` names.
@@ -154,12 +157,20 @@ function tauriBackend(): Backend {
       const { invoke } = await import("@tauri-apps/api/core");
       return invoke<"file" | "folder" | "missing">("path_kind", { path });
     },
+    async fileReveal(path) {
+      const { invoke } = await import("@tauri-apps/api/core");
+      await invoke("reveal_path", { path });
+    },
+    async fileCopy(path) {
+      const { invoke } = await import("@tauri-apps/api/core");
+      await invoke("copy_file", { path });
+    },
     async pickFile() {
       const { open } = await import("@tauri-apps/plugin-dialog");
       const picked = await open({
         directory: false,
         filters: [
-          { extensions: ["txt", "log", "datamine", "zip", "bin", "dat"], name: translate("dialog_filter_logs") },
+          { extensions: ["txt", "log", "html", "htm", "datamine", "dmd", "zip", "bin", "dat"], name: translate("dialog_filter_logs") },
           { extensions: ["*"], name: translate("dialog_filter_all") },
         ],
         multiple: false,

@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The main window: core, the window controls of its own title bar, the folder picker and save dialog, writing text to the clipboard, opening links in the browser, and the explorer's own commands.",
+  "description": "The main window: core, the window controls of its own title bar, the folder picker and save dialog, writing text to the clipboard, opening links in the browser, and the explorer's own commands (which read, reveal and copy only what is open).",
   "windows": ["main"],
   "permissions": [
     "core:default",

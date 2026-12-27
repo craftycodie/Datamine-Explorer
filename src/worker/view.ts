@@ -4,7 +4,6 @@
 import { categoryMatches, type Filters, filtersActive, filtersDefault } from "../lib/filter";
 import type { EntryIndex } from "./entry-index";
 
-// A growable list of entry ids.
 class IdList {
   data = new Uint32Array(1 << 12);
   length = 0;

@@ -1,13 +1,12 @@
 // Reads entries back out of the file by their byte ranges, and hands the search their text.
 import {
   c_log_text_parser,
-  log_entries_from_datamine,
-  read_datamine_file,
-  type s_log_entry,
+  log_entry_from_datamine,
+  log_session_from_datamine,
   type t_log_text_format,
 } from "@blamnetwork/datamine/reading";
 import type { LogEntry } from "../lib/types";
-import { type DatamineIndexer, type DatamineRecord, OCCURRENCE_DEFINITION_AT, recordsRead } from "./datamine-indexer";
+import type { DatamineIndexer } from "./datamine-indexer";
 import type { EntryIndex } from "./entry-index";
 import { entryMap, parameterTypeName, plainEntry, textDecode } from "./entry-map";
 import type { Sidecar, SidecarEntry } from "./sidecar";
@@ -231,40 +230,27 @@ export class DatamineStore implements EntryStore {
   ) {}
 
   async entries(ids: number[], full: boolean): Promise<LogEntry[]> {
-    const rows = ids.filter((id) => this.index.kindOf(id) === 0);
-    const read = rows.length > 0 ? await this.recordsEntries(rows, full) : [];
-    const header = rows.length < ids.length ? this.headerEntry() : undefined;
-    let next = 0;
-    return ids.map((id) => (this.index.kindOf(id) === 0 ? read[next++] : { ...header, ordinal: id }) as LogEntry);
-  }
-
-  // The header row, which has no record of its own.
-  private headerEntry(): LogEntry {
-    const file = read_datamine_file(this.indexer.layout.headerBytes);
-    const session = log_entries_from_datamine(file).find((entry) => entry.kind === "session");
-    return entryMap(session as s_log_entry, true);
-  }
-
-  private async recordsEntries(ids: number[], full: boolean): Promise<LogEntry[]> {
-    const parts: Uint8Array[] = [];
-    const records: DatamineRecord[] = [];
-    let at = 0;
-    await rangesRead(this.index, this.source, ids, (k, bytes) => {
-      parts[k] = bytes;
-      // read the definition id the same way the indexer did
-      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-      records[k] = {
-        at,
-        definitionId: this.indexer.layout.isV3 && bytes.length >= OCCURRENCE_DEFINITION_AT + 4 ? view.getUint32(OCCURRENCE_DEFINITION_AT, this.indexer.layout.little) : undefined,
-        isDefinition: false,
-        size: bytes.length,
-      };
-      at += bytes.length;
+    const { reader } = this.indexer;
+    const out = new Array<LogEntry>(ids.length);
+    // the header row has no record of its own
+    const rows: number[] = [];
+    ids.forEach((id, k) => {
+      if (this.index.kindOf(id) === 0) {
+        rows.push(k);
+      } else {
+        out[k] = entryMap({ ...log_session_from_datamine(reader.header), ordinal: id }, true);
+      }
     });
-    const joined = new Uint8Array(at);
-    parts.forEach((part, k) => joined.set(part, records[k].at));
-    const read = recordsRead(this.indexer.layout, this.indexer.definitions, records, joined);
-    return read.entries.map((entry, k) => entryMap({ ...entry, ordinal: ids[k] }, full));
+    // every record is read on its own; what it needs of earlier ones the reader kept while indexing
+    await rangesRead(this.index, this.source, rows.map((k) => ids[k]), (n, bytes) => {
+      const k = rows[n];
+      const [record] = reader.read(bytes).records;
+      const entry = record && log_entry_from_datamine(record.item, ids[k], reader.header.layout);
+      if (entry) {
+        out[k] = entryMap(entry, full);
+      }
+    });
+    return out;
   }
 
   async searchText(from: number, to: number): Promise<SearchText> {
@@ -276,7 +262,7 @@ export class DatamineStore implements EntryStore {
   }
 }
 
-// A zip upload, inflated and read whole: uploads are small, so its entries stay in memory.
+// Entries kept in memory: a zip upload or an HTML report, read whole. Both are small.
 export class MemoryStore implements EntryStore {
   constructor(private all: LogEntry[]) {}
 

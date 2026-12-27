@@ -99,7 +99,6 @@ export function plainEntry(line: string, ordinal: number, full: boolean): LogEnt
   };
 }
 
-// How many lines an entry's raw text has.
 export function lineCount(raw: string): number {
   let lines = 1;
   for (let at = raw.indexOf("\n"); at >= 0; at = raw.indexOf("\n", at + 1)) {

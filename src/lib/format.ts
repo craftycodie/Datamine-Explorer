@@ -1,6 +1,6 @@
 // Small display helpers and the file kinds the tree cares about.
 
-export const VIEWABLE_EXTENSIONS = [".txt", ".log", ".datamine", ".zip", ".bin", ".dat"];
+export const VIEWABLE_EXTENSIONS = [".txt", ".log", ".html", ".htm", ".datamine", ".dmd", ".zip", ".bin", ".dat"];
 
 function extensionOf(name: string): string {
   const dot = name.lastIndexOf(".");
@@ -9,6 +9,19 @@ function extensionOf(name: string): string {
 
 export function isViewable(name: string): boolean {
   return VIEWABLE_EXTENSIONS.includes(extensionOf(name));
+}
+
+const BANNER_RULE = /^\s*[=-]{20,}\s*$/;
+const BANNER_RULE_END = /\s+-{20,}\s*$/;
+
+// What a banner says, without the rules around it: its lines that are not rules or blank. The one
+// line banner of Halo 2's builds of 2003 ends in a rule, which goes too.
+export function bannerText(raw: string): string {
+  return raw
+    .split(/\r?\n/)
+    .filter((line) => line.trim().length > 0 && !BANNER_RULE.test(line))
+    .map((line) => line.replace(BANNER_RULE_END, ""))
+    .join("\n");
 }
 
 export function pathKey(path: string): string {

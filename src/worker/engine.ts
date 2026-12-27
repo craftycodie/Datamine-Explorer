@@ -2,12 +2,15 @@
 // rows on demand and runs the search. It reads through a `Host` and talks through `emit`, so Node
 // can drive it too.
 import {
+  c_log_text_parser,
+  k_log_text_formats,
   log_detect_format,
   log_entries_from_datamine,
   log_header_from_datamine,
   read_datamine_upload,
   report_folder_parse,
   type s_log_datamine_header,
+  type s_log_entry,
   type t_log_text_format,
 } from "@blamnetwork/datamine/reading";
 import type { Filters, SearchSpec } from "../lib/filter";
@@ -16,7 +19,7 @@ import { type DetailResult, type FileStat, LEVEL_UNLEVELED, type LiveStatus, typ
 import type { MessageKey, Text } from "../localization";
 import { DatamineIndexer } from "./datamine-indexer";
 import { EntryIndex } from "./entry-index";
-import { entryMap } from "./entry-map";
+import { entryMap, textDecode } from "./entry-map";
 import { LiveFeed, type SpoolOpened } from "./live-feed";
 import type { IdRange } from "../lib/selection";
 import type { CallRequest, DividerResult, RawResult, RowsResult, WorkerResponse } from "./protocol";
@@ -49,9 +52,10 @@ const SEARCH_BATCH_ENTRIES = 100_000;
 // A copy reads and joins this many entries at a time, at most.
 const COPY_BATCH_ENTRIES = 20_000;
 
-const TEXT_FORMATS: string[] = ["halo_style_log", "destiny_style_log", "datamine_text"];
+const TEXT_FORMATS: readonly string[] = k_log_text_formats;
 
-type Kind = "text" | "datamine" | "upload";
+// "upload" and "html" are read whole and kept in memory.
+type Kind = "text" | "datamine" | "upload" | "html";
 
 function reportFolderOf(path: string): ReportFolderInfo | undefined {
   const parts = path.split("/").filter(Boolean);
@@ -64,7 +68,7 @@ function reportFolderOf(path: string): ReportFolderInfo | undefined {
 }
 
 // A format by name, for the UI to say in its language.
-function formatText(format: t_log_text_format | "datamine_binary" | "datamine_upload" | "empty" | "plain_text"): Text {
+function formatText(format: t_log_text_format | "datamine_binary" | "datamine_upload" | "html_log" | "empty" | "plain_text"): Text {
   return { key: `format_${format}` };
 }
 
@@ -241,6 +245,8 @@ export class LogEngine {
       await this.loadDatamine(generation);
     } else if (format === "datamine_upload") {
       await this.loadUpload(generation);
+    } else if (format === "html_log") {
+      await this.loadHtml(generation);
     } else {
       const text = TEXT_FORMATS.includes(format ?? "") ? (format as t_log_text_format) : undefined;
       this.formatName = formatText(text ?? (head.length === 0 ? "empty" : "plain_text"));
@@ -310,7 +316,7 @@ export class LogEngine {
     this.datamine = datamine;
     this.formatName = formatText("datamine_binary");
     await datamine.init(this.source(), this.size);
-    const header = log_header_from_datamine(datamine.layout.header);
+    const header = log_header_from_datamine(datamine.reader.header);
     this.headerRows = headerRows(header);
     this.index.sessionId = header.sessionid || undefined;
     this.store = new DatamineStore(this.index, this.source(), datamine);
@@ -345,8 +351,30 @@ export class LogEngine {
       return;
     }
     const file = read_datamine_upload(bytes);
-    const found = log_entries_from_datamine(file);
-    const entries = found.map((entry) => entryMap(entry, true));
+    const header = log_header_from_datamine(file.header);
+    this.headerRows = headerRows(header);
+    this.index.sessionId = header.sessionid || undefined;
+    if (file.truncated_at !== undefined) {
+      this.notes.push({ text: { key: "note_record_partial", params: { at: file.truncated_at.toLocaleString() } } });
+    }
+    this.memoryLoad(log_entries_from_datamine(file));
+  }
+
+  // An HTML report is read whole too. Its lines are not lines of the file: a whole run is one,
+  // so there is no place in the file to read a row from. The tools keep their reports small.
+  private async loadHtml(generation: number) {
+    this.kind = "html";
+    this.formatName = formatText("html_log");
+    const bytes = await this.host.read(this.path, 0, this.size);
+    if (generation !== this.generation) {
+      return;
+    }
+    const parser = new c_log_text_parser("html_log");
+    this.memoryLoad([...parser.push(textDecode(bytes)), ...parser.finish()]);
+  }
+
+  // Indexes entries that are kept in memory, not read back from the file.
+  private memoryLoad(found: s_log_entry[]) {
     found.forEach((entry, at) => {
       const time = entry.date ? entry.date.getTime() : Number.NaN;
       if (entry.kind === "session") {
@@ -355,13 +383,7 @@ export class LogEngine {
       }
       this.index.add(at, 0, entry.level ?? LEVEL_UNLEVELED, entry.category_path ? `${entry.category_path}:` : "", time, entry.event_index ?? -1);
     });
-    const header = log_header_from_datamine(file.header);
-    this.headerRows = headerRows(header);
-    this.index.sessionId = header.sessionid || undefined;
-    if (file.truncated_at !== undefined) {
-      this.notes.push({ text: { key: "note_record_partial", params: { at: file.truncated_at.toLocaleString() } } });
-    }
-    this.store = new MemoryStore(entries);
+    this.store = new MemoryStore(found.map((entry) => entryMap(entry, true)));
     this.settle();
   }
 
@@ -430,7 +452,7 @@ export class LogEngine {
   // True when the file has to be indexed again from the start.
   private async refreshApply(generation: number, stat: FileStat): Promise<boolean> {
     // an empty file has no format yet, so a file that was empty is read again once it has bytes
-    if (this.kind === "upload" || stat.size < this.size || (!this.feed && this.identity.length === 0 && stat.size > 0)) {
+    if (this.kind === "upload" || this.kind === "html" || stat.size < this.size || (!this.feed && this.identity.length === 0 && stat.size > 0)) {
       return true;
     }
     // a file recreated with more bytes than before looks like growth; its first bytes tell

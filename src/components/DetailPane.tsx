@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { LEVEL_NAMES, type DetailResult } from "../lib/types";
-import { dateTimeText, durationText, timeColumnText } from "../lib/format";
+import { bannerText, dateTimeText, durationText, timeColumnText } from "../lib/format";
 import { type MessageKey, useT } from "../localization";
 import { Highlight } from "./Highlight";
 
@@ -27,6 +27,7 @@ function SessionDetail({ count, detail }: { count: number; detail: DetailResult 
   const t = useT();
   const { entry, sessionStats: stats } = detail;
   const duration = stats?.firstTime !== undefined && stats.lastTime !== undefined ? stats.lastTime - stats.firstTime : undefined;
+  const banner = entry.raw === undefined ? "" : bannerText(entry.raw);
   return (
     <div className="pane">
       <SelectionNote count={count} />
@@ -60,10 +61,10 @@ function SessionDetail({ count, detail }: { count: number; detail: DetailResult 
           )}
         </div>
       )}
-      {entry.raw !== undefined && (
+      {banner.length > 0 && (
         <>
           <div className="detail-label">{t("detail_banner")}</div>
-          <pre className="detail-block raw">{entry.raw}</pre>
+          <pre className="detail-block raw">{banner}</pre>
         </>
       )}
       </div>

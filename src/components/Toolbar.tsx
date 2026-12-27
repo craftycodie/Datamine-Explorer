@@ -57,9 +57,7 @@ export function Toolbar({
   onSave,
   rightShown,
 }: {
-  // a session can be saved
   canSave: boolean;
-  // a server is connected
   connected: boolean;
   // what is open, by name; the full path or URL is its tooltip
   label?: { kind: IconKind; name: string; title: string };

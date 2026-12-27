@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 export interface ContextMenuItem {
   id: string;
+  icon?: ReactNode;
   label: string;
   hint?: string;
   disabled?: boolean;
@@ -89,6 +90,7 @@ export function ContextMenu({ items, onClose, x, y }: { items: ContextMenuItem[]
           onMouseEnter={() => setActive(k)}
           role="menuitem"
         >
+          <span className="menu-icon-slot">{item.icon}</span>
           <span className="menu-label">{item.label}</span>
           {item.hint && <span className="menu-hint">{item.hint}</span>}
         </div>

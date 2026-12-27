@@ -1,0 +1,24 @@
+
+
+============================================================================================
+12.27.26 20:32:57.053  sapien  profile pc 11122.07.08.24.1808.main  Aug 24 2007 18:10:29
+============================================================================================
+
+
+12.27.26 20:32:57.053  synthetic sample: no level on this line
+12.27.26 20:32:57.100  synthetic sample: tag_load failed for 'objects\example\example'
+12.27.26 20:32:57.193  synthetic sample: first line
+second line of the same entry
+12.27.26 20:32:57.331  d:\example\path.txt could not be opened
+
+
+============================================================================================
+12.27.26 20:32:57.425  sapien  profile pc 11122.07.08.24.1808.main  Aug 24 2007 18:10:29
+============================================================================================
+
+
+12.27.26 20:32:57.425  synthetic sample: no level on this line
+12.27.26 20:32:57.473  synthetic sample: tag_load failed for 'objects\example\example'
+12.27.26 20:32:57.565  synthetic sample: first line
+second line of the same entry
+12.27.26 20:32:57.705  d:\example\path.txt could not be opened

@@ -232,6 +232,27 @@ fn spool_copy(path: String, dest: String) -> Result<u64, String> {
     spool::copy(&spool::spool_dir(), &path, &dest)
 }
 
+// A file or folder of what is open, by a path the system's shell takes: canonicalize gives Windows a
+// verbatim one (`\\?\`), which its file manager and clipboard do not.
+fn shell_path(state: &ExplorerState, path: &str) -> Result<PathBuf, String> {
+    Ok(PathBuf::from(files::path_text(&state.inside_root(path)?)))
+}
+
+// Shows a file or folder of what is open in the system's file manager, selected.
+#[tauri::command]
+fn reveal_path(path: String, state: State<ExplorerState>) -> Result<(), String> {
+    tauri_plugin_opener::reveal_item_in_dir(shell_path(state.inner(), &path)?).map_err(|error| error.to_string())
+}
+
+// Puts a file or folder of what is open on the clipboard the way the file manager's own Copy does,
+// so it can be pasted into a folder.
+#[tauri::command]
+fn copy_file(path: String, state: State<ExplorerState>) -> Result<(), String> {
+    let file = shell_path(state.inner(), &path)?;
+    let mut clipboard = arboard::Clipboard::new().map_err(|error| error.to_string())?;
+    clipboard.set().file_list(&[file]).map_err(|error| error.to_string())
+}
+
 // The first command line argument that is a folder or a file.
 #[tauri::command]
 fn startup_path() -> Option<String> {
@@ -262,6 +283,8 @@ fn main() {
             watch_path,
             unwatch_path,
             startup_path,
+            reveal_path,
+            copy_file,
             spool_create,
             spool_find,
             spool_resume,
@@ -280,6 +303,29 @@ fn main() {
 mod tests {
     use super::*;
     use std::fs;
+
+    #[test]
+    fn shell_paths_are_plain_and_inside_what_is_open() {
+        let dir = std::env::temp_dir().join(format!("dmv-shell-test-{}", std::process::id()));
+        fs::create_dir_all(dir.join("reports")).unwrap();
+        let file = dir.join("reports").join("debug.txt");
+        fs::write(&file, "a").unwrap();
+        let outside = std::env::temp_dir().join(format!("dmv-shell-outside-{}.txt", std::process::id()));
+        fs::write(&outside, "b").unwrap();
+
+        let state = ExplorerState::default();
+        assert!(shell_path(&state, file.to_str().unwrap()).is_err());
+        state.set_root(dir.to_str().unwrap()).unwrap();
+        let shown = shell_path(&state, file.to_str().unwrap()).unwrap();
+        assert!(!shown.to_string_lossy().starts_with(r"\\?\"));
+        assert!(shown.ends_with("reports/debug.txt") || shown.ends_with(r"reports\debug.txt"));
+        // a folder of it can be shown and copied too
+        assert!(shell_path(&state, dir.join("reports").to_str().unwrap()).is_ok());
+        assert!(shell_path(&state, outside.to_str().unwrap()).is_err());
+
+        fs::remove_dir_all(&dir).unwrap();
+        fs::remove_file(&outside).unwrap();
+    }
 
     #[test]
     fn single_file_root_allows_only_that_file() {
