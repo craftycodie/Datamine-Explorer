@@ -70,7 +70,7 @@ Builds for Windows, macOS and Linux are attached to the [releases](https://githu
 - **macOS** (Apple Silicon): the `.dmg`, or the `.app` as a `.app.tar.gz`.
 - **Linux:** `.deb`, `.rpm` or `.AppImage`.
 
-The macOS and Windows builds are not signed. On macOS, Gatekeeper will say the app cannot be opened: Control-click the app, choose Open, then Open again. If it says the app is damaged, run `xattr -cr "/Applications/Datamine Explorer.app"` once.
+The Windows build is not signed. The macOS build is ad-hoc signed and not notarized, so Gatekeeper will say the app cannot be opened: Control-click the app, choose Open, then Open again. On macOS 15 and later, try to open it once, then go to System Settings > Privacy & Security and click Open Anyway. If it still will not open, run `xattr -cr "/Applications/Datamine Explorer.app"` once.
 
 ## Try it in the browser
 
